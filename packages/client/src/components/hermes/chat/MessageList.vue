@@ -185,6 +185,9 @@ const emptyState = computed(() => {
 const displayMessages = computed(() => {
   const messages = chatStore.messages;
   const currentToolIds = new Set(currentToolCalls.value.map((tool) => tool.id));
+  // Skip leading command messages before first user to avoid init noise
+  const firstUserIdx = chatStore.messages.findIndex(m => m.role === 'user');
+
   return messages
     .filter((m, index) => {
       if (m.role === "tool") {
@@ -210,6 +213,10 @@ const displayMessages = computed(() => {
           !!next.toolName &&
           next.reasoning?.trim() === m.reasoning.trim();
         return !reasoningMovedToTool;
+      }
+      // Skip command messages before the first user message
+      if (m.role === 'command' && firstUserIdx > 0 && index < firstUserIdx) {
+        return false;
       }
       return true;
     })

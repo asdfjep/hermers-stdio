@@ -33,6 +33,11 @@ import {
 import type { ChatMessage } from '../../../lib/context-compressor'
 import { logger } from '../../logger'
 import { recordSessionUsage } from '../../usage-recorder'
+<<<<<<< HEAD
+=======
+import { getRecordedUsageByRun } from '../../../db/hermes/usage-store'
+import { getProfileDir } from '../hermes-profile'
+>>>>>>> 315703e2 (fix(chat): bind reply token usage to provider run totals)
 import { observeRunChatPetEvent } from '../pet-state-socket'
 import { contentBlocksToString, convertContentBlocksForAgent, extractTextForPreview } from './content-blocks'
 import { buildCompressedHistory, getOrCreateSession } from './compression'
@@ -1402,7 +1407,11 @@ export async function handleEkkoAgentRun(
       contextTokens: contextEstimate?.contextTokens ?? state.contextTokens,
       context_tokens: contextEstimate?.contextTokens ?? state.contextTokens,
     })
+<<<<<<< HEAD
     const workspaceRunChange = completeWorkspaceRunDiff()
+=======
+    const recordedRunUsage = getRecordedUsageByRun(sessionId, 'ekko_agent', String(runId || result.runId || ''))
+>>>>>>> 315703e2 (fix(chat): bind reply token usage to provider run totals)
     emit('run.completed', {
       event: 'run.completed',
       run_id: runId || result.runId,
@@ -1415,6 +1424,14 @@ export async function handleEkkoAgentRun(
         input_tokens: usageInput,
         output_tokens: usageOutput,
         total_tokens: usageInput + usageOutput,
+      },
+      runUsage: {
+        input: recordedRunUsage.inputTokens || usageInput,
+        output: recordedRunUsage.outputTokens || usageOutput,
+        cacheRead: recordedRunUsage.cacheReadTokens,
+        cacheWrite: recordedRunUsage.cacheWriteTokens,
+        reasoning: recordedRunUsage.reasoningTokens,
+        apiCalls: recordedRunUsage.apiCalls,
       },
       queue_remaining: state.queue.length,
       background_pending: ekkoBackgroundPendingCount(state),

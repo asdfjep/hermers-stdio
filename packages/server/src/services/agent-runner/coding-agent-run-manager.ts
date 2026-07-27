@@ -6,6 +6,7 @@ import { createSession, addMessage, getSession, updateSession, updateSessionStat
 import type { ApiMode, CodingAgentImageInput } from './types'
 import { logger } from '../logger'
 import { normalizeTokenUsage, recordSessionUsage } from '../usage-recorder'
+import { getRecordedUsageByRun } from '../../db/hermes/usage-store'
 import { applyResponseStreamEvent, flushResponseRunToDb } from '../hermes/run-chat/response-stream'
 import { calcAndUpdateUsage, updateContextTokenUsage } from '../hermes/run-chat/usage'
 import { extractResponseText } from '../hermes/run-chat/response-utils'
@@ -1852,10 +1853,20 @@ export class CodingAgentRunManager {
     run.pendingChatCompletionPayload = undefined
     const queueRemaining = run.state.queue.length
     const workspaceRunChange = this.completeWorkspaceRunDiff(run)
+    const runId = String((payload as any)?.run_id || run.id || '')
+    const recordedRunUsage = getRecordedUsageByRun(run.launch.sessionId, 'coding_agent', runId)
     this.emitToChat(run.launch.sessionId, event, {
       ...(payload || { event }),
       ...(queueRemaining > 0 ? { queue_remaining: queueRemaining } : {}),
       workspace_run_change: workspaceRunChange,
+      runUsage: {
+        input: recordedRunUsage.inputTokens,
+        output: recordedRunUsage.outputTokens,
+        cacheRead: recordedRunUsage.cacheReadTokens,
+        cacheWrite: recordedRunUsage.cacheWriteTokens,
+        reasoning: recordedRunUsage.reasoningTokens,
+        apiCalls: recordedRunUsage.apiCalls,
+      },
     })
     if (queueRemaining === 0) {
       try {

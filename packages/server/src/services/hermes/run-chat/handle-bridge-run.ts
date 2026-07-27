@@ -8,6 +8,7 @@ import { getSystemPrompt } from '../../../lib/llm-prompt'
 import { getFirstSessionMessageByRole, getSession, getSessionMessageCountByRole, createSession, addMessage, updateSession, updateSessionStats } from '../../../db/hermes/session-store'
 import { logger, bridgeLogger } from '../../logger'
 import { normalizeTokenUsage, recordSessionUsage } from '../../usage-recorder'
+import { getRecordedUsageByRun } from '../../../db/hermes/usage-store'
 import { AgentBridgeClient, type AgentBridgeContextEstimate, type AgentBridgeMessage, type AgentBridgeOutput } from '../agent-bridge'
 import { contentBlocksToString, convertContentBlocksForAgent, extractTextForPreview, isContentBlockArray } from './content-blocks'
 import { buildCompressedHistory, buildDbSnapshotAwareHistory, forceCompressBridgeHistory, pushState, replaceState } from './compression'
@@ -1652,6 +1653,7 @@ async function applyBridgeChunkAsync(
   state.runId = undefined
   state.activeRunMarker = undefined
   state.events = []
+  const runUsage = getRecordedUsageByRun(sessionId, 'hermes', String(chunk.run_id || ''))
   const payload = {
     event: eventName,
     run_id: chunk.run_id,
@@ -1661,6 +1663,16 @@ async function applyBridgeChunkAsync(
     inputTokens: usage.inputTokens,
     outputTokens: usage.outputTokens,
     contextTokens,
+    // Provider-recorded usage for THIS run only (sum of model_call rows).
+    // Distinct from inputTokens/outputTokens above, which are session/context estimates.
+    runUsage: {
+      input: runUsage.inputTokens,
+      output: runUsage.outputTokens,
+      cacheRead: runUsage.cacheReadTokens,
+      cacheWrite: runUsage.cacheWriteTokens,
+      reasoning: runUsage.reasoningTokens,
+      apiCalls: runUsage.apiCalls,
+    },
     queue_remaining: state.queue.length,
     background_pending: backgroundPendingCount(state),
     autonomous: runMetadata?.autonomous === true,

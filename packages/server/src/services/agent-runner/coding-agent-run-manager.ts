@@ -705,7 +705,8 @@ export class CodingAgentRunManager {
       this.emitToChat(run.launch.sessionId, mapped.event, mapped.payload)
     }
     if (isTerminalEvent) {
-      run.assistantMessageId = flushResponseRunToDb(run.state, run.launch.sessionId)
+      const finalForRunId = (storageSafeResponseEvent.data as any).response || storageSafeResponseEvent.data
+      run.assistantMessageId = flushResponseRunToDb(run.state, run.launch.sessionId, finalForRunId?.id || run.printResponseId || run.runMarker)
       run.state.responseRun = undefined
       updateSessionStats(run.launch.sessionId)
       const final = (storageSafeResponseEvent.data as any).response || storageSafeResponseEvent.data

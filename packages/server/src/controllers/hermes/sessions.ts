@@ -1946,7 +1946,7 @@ export async function getConversationMessagesPaginated(ctx: any) {
   const limit = ctx.query.limit ? parseInt(ctx.query.limit as string, 10) : 150
   const profile = requestedProfile(ctx)
 
-  const { getSessionDetailPaginated } = await import('../../db/hermes/session-store')
+  const { getSessionDetailPaginated, attachRunUsageToMessages } = await import('../../db/hermes/session-store')
   const localResult = getSessionDetailPaginated(ctx.params.id, offset, limit)
   const result = localResult && (!profile || localResult.session.profile === profile)
     ? localResult
@@ -1959,6 +1959,10 @@ export async function getConversationMessagesPaginated(ctx: any) {
   }
   const session = { ...result.session, profile: (result.session as any).profile || profile || 'default' }
   if (denySessionAccess(ctx, session)) return
+
+  // Attach provider-recorded usage (by run_id) to assistant messages so the
+  // UI can render token usage after a page refresh / session reload.
+  const messagesWithUsage = attachRunUsageToMessages(ctx.params.id, result.messages)
 
   ctx.body = {
     session: {
@@ -1980,7 +1984,7 @@ export async function getConversationMessagesPaginated(ctx: any) {
       input_tokens: session.input_tokens,
       output_tokens: session.output_tokens,
     },
-    messages: result.messages,
+    messages: messagesWithUsage,
     total: result.total,
     offset: result.offset,
     limit: result.limit,

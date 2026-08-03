@@ -1284,6 +1284,7 @@ export async function handleEkkoAgentRun(
           finish_reason: 'tool_calls',
           reasoning: step.message.reasoning || null,
           reasoning_content: step.message.reasoning || null,
+          run_id: runId || undefined,
         })
         if (assistantId != null) assistantMessageId = String(assistantId)
         state.messages.push({
@@ -1308,6 +1309,7 @@ export async function handleEkkoAgentRun(
           tool_name: step.toolName,
           timestamp,
           finish_reason: step.result.ok ? null : 'error',
+          run_id: runId || undefined,
         })
         state.messages.push({
           id: toolId || state.messages.length + 1,
@@ -1362,6 +1364,7 @@ export async function handleEkkoAgentRun(
         finish_reason: result.output.finishReason || null,
         reasoning: assistantReasoning || null,
         reasoning_content: assistantReasoning || null,
+        run_id: runId || result.runId || undefined,
       })
       if (assistantId != null) assistantMessageId = String(assistantId)
       state.messages.push({

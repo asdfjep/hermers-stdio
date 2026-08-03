@@ -425,7 +425,7 @@ export function getResponseRunState(state: SessionState, runMarker?: string): Re
 }
 
 /** Flush all non-user messages for this run to DB in order. */
-export function flushResponseRunToDb(state: SessionState, sessionId: string): string | undefined {
+export function flushResponseRunToDb(state: SessionState, sessionId: string, runId?: string): string | undefined {
   const run = state.responseRun
   if (!run?.runMarker) return undefined
   let flushed = 0
@@ -444,6 +444,7 @@ export function flushResponseRunToDb(state: SessionState, sessionId: string): st
       reasoning: msg.reasoning ?? null,
       reasoning_content: msg.reasoning_content ?? null,
       timestamp: msg.timestamp,
+      run_id: runId,
     })
     if (persistedId != null) {
       const previousId = msg.id

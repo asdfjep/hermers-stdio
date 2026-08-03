@@ -705,11 +705,10 @@ export class CodingAgentRunManager {
       this.emitToChat(run.launch.sessionId, mapped.event, mapped.payload)
     }
     if (isTerminalEvent) {
-      const finalForRunId = (storageSafeResponseEvent.data as any).response || storageSafeResponseEvent.data
-      run.assistantMessageId = flushResponseRunToDb(run.state, run.launch.sessionId, finalForRunId?.id || run.printResponseId || run.runMarker)
+      const final = (storageSafeResponseEvent.data as any).response || storageSafeResponseEvent.data
+      run.assistantMessageId = flushResponseRunToDb(run.state, run.launch.sessionId, final?.id || run.printResponseId || run.runMarker)
       run.state.responseRun = undefined
       updateSessionStats(run.launch.sessionId)
-      const final = (storageSafeResponseEvent.data as any).response || storageSafeResponseEvent.data
       if (run.launch.mode !== 'scoped' && final?.usage) {
         const usage = normalizeTokenUsage(final.usage)
         if (!usage.isEstimated) {

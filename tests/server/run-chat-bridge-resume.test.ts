@@ -18,6 +18,14 @@ vi.mock('../../packages/server/src/db/hermes/session-store', () => ({
 
 vi.mock('../../packages/server/src/db/hermes/usage-store', () => ({
   updateUsage: updateUsageMock,
+  getRecordedUsageByRun: vi.fn(() => ({
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    reasoningTokens: 0,
+    apiCalls: 0,
+  })),
 }))
 
 vi.mock('../../packages/server/src/services/logger', () => ({

@@ -33,6 +33,7 @@ import {
 import type { ChatMessage } from '../../../lib/context-compressor'
 import { logger } from '../../logger'
 import { recordSessionUsage } from '../../usage-recorder'
+import { getRecordedUsageByRun } from '../../../db/hermes/usage-store'
 import { observeRunChatPetEvent } from '../pet-state-socket'
 import { contentBlocksToString, convertContentBlocksForAgent, extractTextForPreview } from './content-blocks'
 import { buildCompressedHistory, getOrCreateSession } from './compression'
@@ -1279,6 +1280,7 @@ export async function handleEkkoAgentRun(
           finish_reason: 'tool_calls',
           reasoning: step.message.reasoning || null,
           reasoning_content: step.message.reasoning || null,
+          run_id: runId || undefined,
         })
         if (assistantId != null) assistantMessageId = String(assistantId)
         state.messages.push({
@@ -1303,6 +1305,7 @@ export async function handleEkkoAgentRun(
           tool_name: step.toolName,
           timestamp,
           finish_reason: step.result.ok ? null : 'error',
+          run_id: runId || undefined,
         })
         state.messages.push({
           id: toolId || state.messages.length + 1,
@@ -1357,6 +1360,7 @@ export async function handleEkkoAgentRun(
         finish_reason: result.output.finishReason || null,
         reasoning: assistantReasoning || null,
         reasoning_content: assistantReasoning || null,
+        run_id: runId || result.runId || undefined,
       })
       if (assistantId != null) assistantMessageId = String(assistantId)
       state.messages.push({
@@ -1403,6 +1407,7 @@ export async function handleEkkoAgentRun(
       context_tokens: contextEstimate?.contextTokens ?? state.contextTokens,
     })
     const workspaceRunChange = completeWorkspaceRunDiff()
+    const recordedRunUsage = getRecordedUsageByRun(sessionId, 'ekko_agent', String(runId || result.runId || ''))
     emit('run.completed', {
       event: 'run.completed',
       run_id: runId || result.runId,
@@ -1415,6 +1420,14 @@ export async function handleEkkoAgentRun(
         input_tokens: usageInput,
         output_tokens: usageOutput,
         total_tokens: usageInput + usageOutput,
+      },
+      runUsage: {
+        input: recordedRunUsage.inputTokens || usageInput,
+        output: recordedRunUsage.outputTokens || usageOutput,
+        cacheRead: recordedRunUsage.cacheReadTokens,
+        cacheWrite: recordedRunUsage.cacheWriteTokens,
+        reasoning: recordedRunUsage.reasoningTokens,
+        apiCalls: recordedRunUsage.apiCalls,
       },
       queue_remaining: state.queue.length,
       background_pending: ekkoBackgroundPendingCount(state),
